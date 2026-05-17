@@ -65,7 +65,7 @@ Google Play -> Scrape -> Preprocess -> NLP Analysis -> PostgreSQL -> Visualizati
 | BOA | 53.9% | 45.6% | 0.5% | 3.66 |
 | Dashen | 65.3% | 34.4% | 0.3% | 3.97 |
 
-**Finding:** Sentiment aligns with public Play Store ratings (CBE ~4.2, BOA ~3.4, Dashen ~4.1). BOA requires urgent attention on core reliability before feature expansion.
+**Finding:** Sentiment aligns with public Play Store ratings (CBE ~4.2, BOA ~3.4, Dashen ~4.1). BOA requires urgent attention on core reliability before feature expansion. See Figure 1 in Section 6 for the sentiment distribution chart.
 
 ### Sentiment vs star rating
 
@@ -113,13 +113,37 @@ Data loaded via `scripts/setup_database.py` with verification queries documented
 
 ## 6. Visualizations
 
-Five plots generated under `reports/figures/`:
+The following figures are generated from the analyzed review dataset (`analyzed_reviews.csv`).
 
-1. Sentiment distribution by bank (stacked bar)
-2. Rating distribution per bank (box plot)
-3. Top keywords per bank (horizontal bars)
-4. Sentiment trend over time (line chart)
-5. Theme frequency by bank (grouped bar)
+### Figure 1 — Sentiment distribution by bank
+
+Stacked bar chart showing the share of positive, neutral, and negative sentiment for each bank.
+
+![Figure 1: Sentiment distribution by bank](figures/sentiment_distribution_by_bank.png)
+
+### Figure 2 — Rating distribution per bank
+
+Box plot comparing star-rating spread and outliers across CBE, BOA, and Dashen.
+
+![Figure 2: Rating distribution per bank](figures/rating_distribution_per_bank.png)
+
+### Figure 3 — Top keywords per bank
+
+TF-IDF highlights the terms that most distinguish each bank's review corpus.
+
+![Figure 3: Top keywords per bank](figures/top_keywords_per_bank.png)
+
+### Figure 4 — Sentiment trend over time
+
+Monthly mean sentiment score tracks whether user perception is improving or declining.
+
+![Figure 4: Sentiment trend over time](figures/sentiment_trend_over_time.png)
+
+### Figure 5 — Theme frequency by bank
+
+Grouped bar chart of business-theme counts (Account Access, Transaction Performance, UI & Design, etc.).
+
+![Figure 5: Theme frequency by bank](figures/theme_frequency_by_bank.png)
 
 ---
 

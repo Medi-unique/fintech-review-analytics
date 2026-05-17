@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate final_report.pdf from markdown using fpdf2."""
+"""Generate final_report.pdf from markdown using fpdf2 (with embedded figures)."""
 
 from __future__ import annotations
 
@@ -10,8 +10,11 @@ from pathlib import Path
 from fpdf import FPDF
 
 ROOT = Path(__file__).resolve().parent.parent
-REPORT_MD = ROOT / "reports" / "final_report.md"
-OUTPUT_PDF = ROOT / "reports" / "final_report.pdf"
+REPORTS_DIR = ROOT / "reports"
+REPORT_MD = REPORTS_DIR / "final_report.md"
+OUTPUT_PDF = REPORTS_DIR / "final_report.pdf"
+
+IMAGE_MD_PATTERN = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 
 
 class ReportPDF(FPDF):
@@ -49,6 +52,86 @@ def _write(pdf: ReportPDF, text: str, h: float = 6, bold: bool = False) -> None:
     pdf.multi_cell(pdf.epw, h, text)
 
 
+def _resolve_image_path(src: str) -> Path | None:
+    """Resolve markdown image path relative to reports/."""
+    path = Path(src)
+    if path.is_absolute() and path.exists():
+        return path
+    candidate = REPORTS_DIR / path
+    if candidate.exists():
+        return candidate
+    candidate = ROOT / path
+    if candidate.exists():
+        return candidate
+    return None
+
+
+def _image_size_mm(img_path: Path, max_w: float, max_h: float) -> tuple[float, float]:
+    """Return width/height in mm, preserving aspect ratio within bounds."""
+    try:
+        from PIL import Image
+
+        with Image.open(img_path) as im:
+            px_w, px_h = im.size
+    except ImportError:
+        # Fallback: width-only scaling when Pillow unavailable
+        return max_w, max_h * 0.6
+    except Exception:
+        return max_w, max_h * 0.6
+
+    w_mm = max_w
+    h_mm = w_mm * (px_h / px_w)
+    if h_mm > max_h:
+        h_mm = max_h
+        w_mm = h_mm * (px_w / px_h)
+    return w_mm, h_mm
+
+
+def _add_image(pdf: ReportPDF, img_path: Path, caption: str = "") -> None:
+    """Embed PNG/JPEG scaled to fit page width and height with optional caption."""
+    max_w = pdf.epw
+    max_h = 120  # mm
+
+    if not img_path.exists():
+        _write(pdf, f"[Missing figure: {img_path.name}]")
+        return
+
+    try:
+        w_mm, h_mm = _image_size_mm(img_path, max_w, max_h)
+    except Exception as exc:
+        _write(pdf, f"[Image unavailable: {img_path.name} ({exc})]")
+        return
+
+    needed = h_mm + (12 if caption else 4)
+    if pdf.get_y() + needed > pdf.page_break_trigger:
+        pdf.add_page()
+
+    x = pdf.l_margin + (pdf.epw - w_mm) / 2
+    pdf.image(str(img_path), x=x, w=w_mm, h=h_mm)
+    pdf.set_y(pdf.get_y() + h_mm + 2)
+
+    if caption:
+        pdf.set_font("Helvetica", "I", 9)
+        _write(pdf, caption)
+        pdf.ln(2)
+
+
+def _render_image_line(pdf: ReportPDF, line: str) -> bool:
+    """If line is markdown image syntax, embed it and return True."""
+    match = IMAGE_MD_PATTERN.match(line.strip())
+    if not match:
+        return False
+
+    caption, src = match.group(1), match.group(2)
+    img_path = _resolve_image_path(src)
+    if img_path is None:
+        _write(pdf, f"[Missing figure: {src}]")
+        return True
+
+    _add_image(pdf, img_path, caption=caption)
+    return True
+
+
 def render_markdown(pdf: ReportPDF, md_text: str) -> None:
     lines = md_text.splitlines()
     in_table = False
@@ -63,6 +146,13 @@ def render_markdown(pdf: ReportPDF, md_text: str) -> None:
                 table_rows = []
                 in_table = False
             pdf.ln(3)
+            continue
+
+        if _render_image_line(pdf, line):
+            if in_table and table_rows:
+                _render_table(pdf, table_rows)
+                table_rows = []
+                in_table = False
             continue
 
         if line.startswith("|") and "|" in line[1:]:
@@ -94,8 +184,6 @@ def render_markdown(pdf: ReportPDF, md_text: str) -> None:
         elif line.startswith("- "):
             bullet = line[2:]
             _write(pdf, f"- {bullet}")
-        elif line.startswith("!["):
-            continue
         elif line.startswith("---"):
             pdf.ln(2)
             pdf.set_draw_color(200, 200, 200)
@@ -116,7 +204,7 @@ def _render_table(pdf: ReportPDF, rows: list[list[str]]) -> None:
     col_count = len(rows[0])
     width = (pdf.w - 20) / col_count
     pdf.set_font("Helvetica", "B", 9)
-    for i, cell in enumerate(rows[0]):
+    for cell in rows[0]:
         pdf.cell(width, 7, cell[:28], border=1)
     pdf.ln()
     pdf.set_font("Helvetica", "", 9)
