@@ -25,12 +25,24 @@ cp .env.example .env        # Configure PostgreSQL credentials
 
 ### PostgreSQL
 
-1. Install PostgreSQL and create the database:
-   ```bash
-   createdb bank_reviews
-   psql -U postgres -d bank_reviews -f src/schema_setup.sql
-   ```
-2. Set `DB_*` variables in `.env`.
+**Option A — Docker (recommended):**
+
+```bash
+docker compose up -d
+cp .env.example .env   # defaults: postgres/postgres
+python scripts/setup_database.py
+```
+
+**Option B — Local PostgreSQL:**
+
+```bash
+createdb bank_reviews
+psql -U postgres -d bank_reviews -f src/schema_setup.sql
+cp .env.example .env   # set your credentials
+python scripts/run_db_insert.py
+```
+
+Verification results are written to `reports/db_verification.md`.
 
 ## Task 1: Data collection & preprocessing
 
