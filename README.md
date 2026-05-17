@@ -107,12 +107,29 @@ GitHub Actions runs tests on every push to `main` (see `.github/workflows/unitte
 
 ## Branch workflow
 
-| Branch | Task |
-|--------|------|
-| `task-1` | Scraping + preprocessing |
-| `task-2` | Sentiment + themes |
-| `task-3` | PostgreSQL |
-| `task-4` | Visualizations + report |
+| Branch | Task | Status |
+|--------|------|--------|
+| `task-1` | Scraping + preprocessing | Merged to `main` |
+| `task-2` | Sentiment + themes | Merged to `main` |
+| `task-3` | PostgreSQL | Merged to `main` |
+| `task-4` | Visualizations + report | Merged to `main` |
+
+**Repository:** https://github.com/Medi-unique/fintech-review-analytics
+
+### Generate reports
+
+```bash
+python scripts/run_visualizations.py
+python scripts/generate_pdf_report.py   # -> reports/final_report.pdf
+```
+
+### Database verification (Task 3)
+
+After `python scripts/setup_database.py`, see `reports/db_verification.md`:
+
+- **1,173** reviews loaded across 3 banks
+- **0** null sentiment fields
+- Avg ratings: CBE 4.13 | BOA 3.66 | Dashen 3.97
 
 ## Ethics & limitations
 

@@ -39,6 +39,7 @@ Thumbs.db
 .cache/
 models/
 
-# Reports (generated locally; keep templates in repo if needed)
+# Reports (generated locally)
 reports/*.pdf
-!reports/.gitkeep
+!reports/final_report.pdf
+!reports/interim_report.pdf
