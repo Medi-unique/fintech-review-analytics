@@ -1,41 +1,81 @@
-# Final Report: Customer Experience Analytics for Fintech Apps
+# Customer Experience Analytics for Fintech Apps
 
-**Omega Consultancy | Final Submission**
+**Omega Consultancy | Final Report | May 2026**
 
 ---
 
 ## Executive Summary
 
-We built an end-to-end pipeline analyzing **1,173 Google Play reviews** across CBE, BOA, and Dashen Bank. DistilBERT sentiment classification and TF-IDF thematic analysis reveal that **BOA faces the highest negative sentiment burden**, while **transaction performance** and **account access** themes appear across all three apps. This report provides evidence-backed recommendations for product and support teams.
+Omega Consultancy analyzed **1,173 Google Play Store reviews** across three Ethiopian mobile banking apps: Commercial Bank of Ethiopia (CBE), Bank of Abyssinia (BOA), and Dashen Bank. Using a reproducible pipeline (scrape, clean, DistilBERT sentiment, TF-IDF themes, PostgreSQL storage, and stakeholder visualizations), we found:
+
+- **BOA** carries the highest negative sentiment burden (45.6%) and lowest average rating (3.66).
+- **Slow transfers and loading delays** appear across all three banks, supporting a systemic performance investigation (Scenario 1).
+- **Dashen** leads on feature-request themes; **CBE** leads on UI praise among satisfied users.
+
+This report equips product managers with evidence-backed priorities for retention, feature investment, and support automation.
 
 ---
 
-## 1. Data Collection & Quality
+## 1. Approach
 
-- **Source:** Google Play Store (`google-play-scraper`)
-- **Volume:** 1,200 scraped → 1,173 clean (<5% loss, 0% missing critical fields)
-- **Per bank:** CBE 378 | BOA 397 | Dashen 398
-- **Fields:** `review_id, review, rating, date, bank, source`
+```text
+Google Play -> Scrape -> Preprocess -> NLP Analysis -> PostgreSQL -> Visualizations -> Recommendations
+```
 
-See [README.md](../README.md) for scraping methodology.
-
----
-
-## 2. Sentiment Analysis
-
-**Model:** `distilbert-base-uncased-finetuned-sst-2-english`
-
-| Bank | % Positive | % Negative | Avg Rating |
-|------|------------|------------|------------|
-| CBE | 67.7% | 31.7% | 4.13 |
-| BOA | 53.9% | 45.6% | 3.66 |
-| Dashen | 65.3% | 34.4% | 3.97 |
-
-**1-star reviews** show high model confidence (mean score 0.98) — strong alignment between low ratings and negative language.
+| Stage | Tooling |
+|-------|---------|
+| Scraping | google-play-scraper |
+| Sentiment | distilbert-base-uncased-finetuned-sst-2-english |
+| Themes | TF-IDF + rule-based business themes |
+| Database | PostgreSQL (banks + reviews tables) |
+| Viz | Matplotlib, Seaborn |
 
 ---
 
-## 3. Thematic Analysis
+## 2. Data Collection & Quality
+
+### Methodology
+
+- **Locale:** English, Ethiopia (`lang=en`, `country=et`)
+- **Sort:** Newest reviews first, paginated (200 per request)
+- **Target:** 400+ reviews per bank
+- **Fields:** review text, rating (1-5), date, bank name, source
+
+### Quality metrics
+
+| Metric | Value |
+|--------|-------|
+| Raw scraped | 1,200 |
+| Clean dataset | 1,173 |
+| Duplicates removed | 27 |
+| Missing critical fields | 0% |
+| CBE / BOA / Dashen | 378 / 397 / 398 |
+
+---
+
+## 3. Sentiment Analysis
+
+**Model choice:** DistilBERT SST-2 fine-tuned model. Selected over VADER/TextBlob for stronger performance on informal, short review text and contextual negation. Neutral labels applied when confidence is borderline (0.55-0.65) and contradicts star rating.
+
+### Results by bank
+
+| Bank | Positive | Negative | Neutral | Avg rating |
+|------|----------|----------|---------|------------|
+| CBE | 67.7% | 31.7% | 0.5% | 4.13 |
+| BOA | 53.9% | 45.6% | 0.5% | 3.66 |
+| Dashen | 65.3% | 34.4% | 0.3% | 3.97 |
+
+**Finding:** Sentiment aligns with public Play Store ratings (CBE ~4.2, BOA ~3.4, Dashen ~4.1). BOA requires urgent attention on core reliability before feature expansion.
+
+### Sentiment vs star rating
+
+Mean model confidence remains high across all star levels; 1-star reviews overwhelmingly map to negative sentiment, validating label quality.
+
+---
+
+## 4. Thematic Analysis
+
+Five business themes: Account Access, Transaction Performance, UI & Design, Customer Support, Feature Requests.
 
 | Theme | CBE | BOA | Dashen |
 |-------|-----|-----|--------|
@@ -45,51 +85,106 @@ See [README.md](../README.md) for scraping methodology.
 | Customer Support | 17 | 14 | 10 |
 | Feature Requests | 7 | 13 | 21 |
 
-**Scenario 2 — Feature requests:** Dashen leads in Feature Requests theme count; fingerprint/login keywords appear in Account Access reviews.
+### Scenario 1 - Retaining users (slow transfers)
 
-**Scenario 3 — Complaints:** OTP/login and transfer delays cluster under Account Access and Transaction Performance — priority areas for support automation.
+Transaction Performance themes and slow/loading/pending keywords appear in **all three banks**. This is a **systemic investigation area**, not a single-app anomaly. Recommend shared benchmarking of transfer API latency and in-app progress feedback.
 
----
+### Scenario 2 - Enhancing features
 
-## 4. Database Design
+Dashen shows the highest Feature Requests volume. Keywords: fingerprint, budgeting, faster transfers. CBE users praise UI; BOA users request stability before new features.
 
-PostgreSQL database `bank_reviews` with normalized `banks` and `reviews` tables. Schema: [`src/schema_setup.sql`](../src/schema_setup.sql). Insertion via `scripts/run_db_insert.py`.
+### Scenario 3 - Managing complaints
 
----
-
-## 5. Bank-Specific Recommendations
-
-### CBE
-- **Drivers:** High positive sentiment; strong UI & Design mentions
-- **Pain points:** Transaction delays; account access friction
-- **Actions:** Optimize transfer flow; expand fingerprint login rollout
-
-### BOA
-- **Drivers:** Positive reviews cite ease of use when app works
-- **Pain points:** Highest negative sentiment share; support responsiveness
-- **Actions:** Stability sprint on core transfers; dedicated OTP delivery monitoring
-
-### Dashen
-- **Drivers:** Feature-forward user base; strong UI sentiment
-- **Pain points:** Transaction performance complaints
-- **Actions:** Ship budgeting tools roadmap; performance testing on peak hours
+OTP, login, and transfer failures cluster under Account Access and Transaction Performance. These clusters should train support prioritization and an AI chatbot intent model.
 
 ---
 
-## 6. Ethics & Limitations
+## 5. Database Design
 
-- Negativity bias in voluntary reviews
-- English-only NLP may miss Amharic feedback
-- Scraping limited to publicly visible reviews
+**Database:** `bank_reviews` (PostgreSQL)
 
----
+**Tables:**
+- `banks(bank_id, bank_name, app_name)`
+- `reviews(review_id, bank_id, review_text, rating, review_date, sentiment_label, sentiment_score, identified_theme, source)`
 
-## 7. Suggested Next Steps
-
-1. Integrate in-app feedback to complement Play Store bias
-2. A/B test transfer flow improvements with latency metrics
-3. Deploy support chatbot trained on top complaint clusters (OTP, login, transfers)
+Data loaded via `scripts/setup_database.py` with verification queries documented in `reports/db_verification.md`.
 
 ---
 
-*Export this document to PDF for submission. Visualizations: `reports/figures/`.*
+## 6. Visualizations
+
+Five plots generated under `reports/figures/`:
+
+1. Sentiment distribution by bank (stacked bar)
+2. Rating distribution per bank (box plot)
+3. Top keywords per bank (horizontal bars)
+4. Sentiment trend over time (line chart)
+5. Theme frequency by bank (grouped bar)
+
+---
+
+## 7. Bank-Specific Recommendations
+
+### Commercial Bank of Ethiopia (CBE)
+
+**Satisfaction drivers**
+- Strong UI and Design sentiment among promoters; top keywords include good, app, nice.
+- 76.7% of reviews are 4-5 stars.
+
+**Pain points**
+- Transaction Performance complaints (26 tagged reviews).
+- Login/OTP friction in negative reviews.
+
+**Actions**
+1. Transfer performance initiative with real-time progress indicators.
+2. Expand biometric login and multi-channel OTP fallback.
+
+### Bank of Abyssinia (BOA)
+
+**Satisfaction drivers**
+- Users praise simplicity when transfers succeed.
+- 66.2% high-star reviews indicate retained satisfied core.
+
+**Pain points**
+- Highest negative sentiment (45.6%) among the three banks.
+- Account Access and OTP issues disproportionately cited.
+
+**Actions**
+1. Stability sprint: login, OTP, core transfers before new features.
+2. Public status page and in-app incident messaging.
+
+### Dashen Bank
+
+**Satisfaction drivers**
+- Leading UI & Design theme count (45 reviews).
+- Feature-forward user base (21 Feature Request tagged reviews).
+
+**Pain points**
+- Transaction Performance highest among peers (31 reviews).
+- Loading delays during peak usage.
+
+**Actions**
+1. Roadmap budgeting and financial wellness tools in Super App.
+2. Peak-hour load testing with p95 latency SLO alerts.
+
+---
+
+## 8. Ethics & Limitations
+
+- **Negativity bias:** Dissatisfied customers review more than silent satisfied users.
+- **Sampling bias:** Newest-review pagination may under-represent older cohorts.
+- **Language:** English-only NLP may undercount Amharic feedback.
+- **Platform bias:** Play Store reviews skew Android users.
+
+---
+
+## 9. Suggested Next Steps
+
+1. Pair review analytics with in-app NPS and crash telemetry.
+2. A/B test transfer UX improvements with measured latency KPIs.
+3. Deploy support chatbot trained on top complaint clusters (OTP, login, transfers).
+4. Refresh dataset quarterly for trend monitoring.
+
+---
+
+*Omega Consultancy - Week 2 Customer Experience Analytics for Fintech Apps*

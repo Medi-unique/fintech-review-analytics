@@ -95,14 +95,23 @@ def assign_theme(review_text: str) -> str:
     return best_theme
 
 
+def _review_column(df: pd.DataFrame) -> str:
+    if "review" in df.columns:
+        return "review"
+    if "review_text" in df.columns:
+        return "review_text"
+    raise ValueError("DataFrame must have 'review' or 'review_text' column")
+
+
 def extract_top_keywords_per_bank(
     df: pd.DataFrame,
     top_n: int = 15,
 ) -> Dict[str, List[Tuple[str, float]]]:
     """TF-IDF top terms per bank."""
+    col = _review_column(df)
     results: Dict[str, List[Tuple[str, float]]] = {}
     for bank in df["bank"].unique():
-        texts = df.loc[df["bank"] == bank, "review"].apply(preprocess_text).tolist()
+        texts = df.loc[df["bank"] == bank, col].apply(preprocess_text).tolist()
         if not texts:
             results[bank] = []
             continue
@@ -123,7 +132,8 @@ def extract_top_keywords_per_bank(
 def add_themes_to_reviews(df: pd.DataFrame) -> pd.DataFrame:
     """Add identified_theme column."""
     out = df.copy()
-    out["identified_theme"] = out["review"].apply(assign_theme)
+    col = _review_column(out)
+    out["identified_theme"] = out[col].apply(assign_theme)
     return out
 
 
