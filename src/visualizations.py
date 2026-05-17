@@ -52,7 +52,7 @@ def plot_sentiment_distribution(df: pd.DataFrame) -> Path:
 def plot_rating_distribution(df: pd.DataFrame) -> Path:
     """Box plot of ratings per bank."""
     fig, ax = plt.subplots(figsize=(10, 6))
-    sns.boxplot(data=df, x="bank", y="rating", ax=ax, palette="Blues")
+    sns.boxplot(data=df, x="bank", y="rating", hue="bank", ax=ax, palette="Blues", legend=False)
     ax.set_title("Rating Distribution per Bank")
     ax.set_ylabel("Star Rating (1-5)")
     ax.set_xlabel("Bank")
